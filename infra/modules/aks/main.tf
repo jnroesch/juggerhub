@@ -8,7 +8,13 @@ resource "azurerm_kubernetes_cluster" "this" {
   dns_prefix          = var.name_prefix
   kubernetes_version  = var.kubernetes_version
 
-  # System pool: tainted (CriticalAddonsOnly) so app workloads land on the user pool.
+  # System pool. Tainted CriticalAddonsOnly wherever only_critical_addons_enabled is true, so app
+  # workloads land on the user pool; Dev turns it off and runs the whole cluster on this one node.
+  #
+  # Changing only_critical_addons_enabled CYCLES this pool — the provider lists it among the
+  # default_node_pool properties that require temporary_name_for_rotation, which is set below, so
+  # it is an in-place pool rotation and NOT a cluster recreate. The cycle skips cordon and drain,
+  # so whatever is running on the system node at the time is disrupted.
   default_node_pool {
     name                         = "system"
     vm_size                      = var.system_node_vm_size
@@ -16,7 +22,7 @@ resource "azurerm_kubernetes_cluster" "this" {
     os_disk_size_gb              = var.node_os_disk_size_gb
     node_count                   = var.system_node_count
     vnet_subnet_id               = var.subnet_id
-    only_critical_addons_enabled = true
+    only_critical_addons_enabled = var.only_critical_addons_enabled
     orchestrator_version         = var.kubernetes_version
     temporary_name_for_rotation  = "systmp"
   }

@@ -42,6 +42,12 @@ variable "system_node_count" {
   type = number
 }
 
+# Whether the system pool keeps its CriticalAddonsOnly taint. See the root variable for what
+# turning it off is for, and for the cycle the provider performs when it changes.
+variable "only_critical_addons_enabled" {
+  type = bool
+}
+
 variable "user_node_min" {
   type = number
 }

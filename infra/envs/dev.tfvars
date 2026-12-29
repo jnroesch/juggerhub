@@ -4,7 +4,16 @@
 
 location = "westeurope"
 
-# Cluster — small, single node, no autoscaling. Both pools are Standard_D2s_v3.
+# Cluster — ONE node, no autoscaling. Both pools are Standard_D2s_v3, but the user pool is held at
+# ZERO nodes and the system pool's CriticalAddonsOnly taint is off, so a single system node runs
+# kube-system, the ingress, the app, Postgres and Umami together (#545). Prod keeps the two-pool
+# split; the pools exist in both environments, Dev just runs one of them empty.
+#
+# The second node was buying isolation, not availability: every pod that serves Dev already shared
+# the user node, so losing it took Dev down either way. Worth EUR ~78/month.
+#
+# ⚠ Both halves are needed. user_node_min/max at 0 with the taint still on leaves the app nowhere
+# to run; the taint off with a user node still present just spreads the same pods over two nodes.
 #
 # ⚠ DO NOT PUT A BURSTABLE SIZE HERE. It was tried and the AKS resource provider refused the
 # apply with HTTP 400:
@@ -30,12 +39,13 @@ location = "westeurope"
 # which zones, and reading those as a veto gives a false positive: Standard_D2s_v3 — what both
 # pools actually run on — carries a Zone restriction for zones 2 and 3 on this subscription while
 # being perfectly deployable. (Worth remembering if Prod is ever made zone-redundant.)
-node_vm_size          = "Standard_D2s_v3"
-system_node_vm_size   = "Standard_D2s_v3"
-system_node_count     = 1
-user_node_min         = 1
-user_node_max         = 1
-enable_user_autoscale = false
+node_vm_size                 = "Standard_D2s_v3"
+system_node_vm_size          = "Standard_D2s_v3"
+system_node_count            = 1
+only_critical_addons_enabled = false
+user_node_min                = 0
+user_node_max                = 0
+enable_user_autoscale        = false
 
 # Ephemeral OS disks cost nothing, where the Managed ones they replace billed a P10 per node.
 # Already applied to the system pool; this is the user pool catching up.
@@ -53,6 +63,13 @@ node_os_disk_size_gb = 30
 backend_replicas   = 1
 frontend_replicas  = 1
 enable_backend_hpa = false
+
+# Trimmed from the 250m default because everything now shares one node. The backend rolls with
+# maxSurge 1 / maxUnavailable 0, so a deploy briefly wants a second pod's request on top of the
+# 1574m already committed, which at 250m leaves 76m of 1900m spare. Measured use is 10m (Postgres
+# asks 100m and uses 9m), so 100m is still an order of magnitude above what it takes, and it puts
+# the node at ~75% requested instead of 83%. Prod is untouched and keeps the default.
+backend_cpu_request = "100m"
 
 # Postgres — small standard disk.
 postgres_storage_gb    = 8
