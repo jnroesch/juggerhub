@@ -3,7 +3,7 @@
 
 # --- deps: install node_modules (cached on lockfile) ------------------------
 # Node pinned to match frontend/.nvmrc, package.json "engines", and CI.
-FROM node:26.12.1-alpine AS deps
+FROM node:26.15.1-alpine AS deps
 WORKDIR /app
 ENV NX_DAEMON=false
 # Optional egress-proxy CA. Behind a TLS-terminating egress proxy (e.g. Claude Code on
@@ -37,7 +37,7 @@ ENTRYPOINT ["npx", "nx", "test", "web", "--watch=false"]
 # in package.json for that reason: under a caret range any lockfile regeneration can float
 # it past this image, and the mismatch fails every test at browser launch rather than at
 # install — which reads as a total app failure instead of a version skew.
-FROM mcr.microsoft.com/playwright:v1.64.1-noble AS playwright
+FROM mcr.microsoft.com/playwright:v1.66.1-noble AS playwright
 WORKDIR /app
 ENV NX_DAEMON=false CI=true
 # Optional egress-proxy CA — see the note in the `deps` stage above.
