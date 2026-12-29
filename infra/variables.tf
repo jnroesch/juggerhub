@@ -114,8 +114,9 @@ variable "system_node_count" {
 # ⚠ Changing it rotates the system pool (see the module). Default is the pre-existing behaviour,
 # so an environment that does not set it is unchanged.
 variable "only_critical_addons_enabled" {
-  type    = bool
-  default = true
+  type        = bool
+  description = "Whether the system node pool keeps its CriticalAddonsOnly taint. False lets app workloads run on the system node; set it only together with a user pool held at zero nodes."
+  default     = true
 }
 
 variable "user_node_min" {
