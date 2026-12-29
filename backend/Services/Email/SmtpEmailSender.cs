@@ -1,4 +1,5 @@
 using JuggerHub.Common;
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
@@ -65,7 +66,10 @@ public sealed class SmtpEmailSender : IEmailSender
             Timeout = (int)TimeSpan.FromSeconds(10).TotalMilliseconds,
         };
         await client.ConnectAsync(_options.SmtpHost, _options.SmtpPort, SecureSocketOptions.None, ct);
-        await client.SendAsync(message, ct);
+        // MailKit 5 replaced SendAsync(MimeMessage, …) with SendAsync(ISendRequest, …). The
+        // one-argument SendRequest keeps the old behaviour exactly: "the envelope sender and
+        // recipients will be determined from the message headers".
+        await client.SendAsync(new SendRequest(message), ct);
         await client.DisconnectAsync(true, ct);
 
         _logger.LogInformation("Sent '{Subject}' email via SMTP {Host}:{Port}", subject, _options.SmtpHost, _options.SmtpPort);
