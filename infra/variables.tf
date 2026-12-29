@@ -97,6 +97,28 @@ variable "system_node_count" {
   default = 1
 }
 
+# Whether the system pool keeps its CriticalAddonsOnly taint, which is what pushes app workloads
+# onto the user pool. True everywhere the two-pool split is wanted; FALSE on Dev, where the user
+# pool is held at zero nodes and the single system node runs the whole cluster (#545) — a node of
+# this size is EUR ~78/month and the second one was buying isolation, not availability, since every
+# pod that serves Dev already shares one node.
+#
+# Measured on Dev before the change: both nodes' pod requests together are 1574m of 1900m
+# allocatable CPU and 2178Mi of 5790Mi memory, against 529m / ~3.4 GiB actually in use. Nothing is
+# pinned to a pool, and CoreDNS / metrics-server / konnectivity use PREFERRED anti-affinity, so
+# their second replicas co-locate instead of going Pending.
+#
+# ⚠ Only ever set this false together with user_node_min = user_node_max = 0. False with a user
+# node still present does not save anything — it just lets the scheduler spread across both.
+#
+# ⚠ Changing it rotates the system pool (see the module). Default is the pre-existing behaviour,
+# so an environment that does not set it is unchanged.
+variable "only_critical_addons_enabled" {
+  type        = bool
+  description = "Whether the system node pool keeps its CriticalAddonsOnly taint. False lets app workloads run on the system node; set it only together with a user pool held at zero nodes."
+  default     = true
+}
+
 variable "user_node_min" {
   type    = number
   default = 1

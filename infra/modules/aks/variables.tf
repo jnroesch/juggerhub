@@ -42,6 +42,13 @@ variable "system_node_count" {
   type = number
 }
 
+# See the root variable for what turning this off is for, and default_node_pool in main.tf for the
+# cycle it triggers.
+variable "only_critical_addons_enabled" {
+  type        = bool
+  description = "Whether the system node pool keeps its CriticalAddonsOnly taint. Changing it cycles the pool through temporary_name_for_rotation."
+}
+
 variable "user_node_min" {
   type = number
 }

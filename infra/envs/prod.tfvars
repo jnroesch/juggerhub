@@ -5,12 +5,17 @@
 location = "westeurope"
 
 # Cluster — larger nodes, autoscaling user pool.
-node_vm_size          = "Standard_D2s_v3"
-system_node_vm_size   = "Standard_D2s_v3"
-system_node_count     = 1
-user_node_min         = 2
-user_node_max         = 4
-enable_user_autoscale = true
+#
+# Keeps the two-pool split Dev gave up (#545): the system pool stays tainted, so kube-system is not
+# sharing a node with the app. Stated here rather than left to the default, because the difference
+# from Dev is a decision and should read as one.
+node_vm_size                 = "Standard_D2s_v3"
+system_node_vm_size          = "Standard_D2s_v3"
+system_node_count            = 1
+only_critical_addons_enabled = true
+user_node_min                = 2
+user_node_max                = 4
+enable_user_autoscale        = true
 
 # OS disks — Ephemeral, same as Dev. Prod is not yet deployed, so it is born with them and never
 # has to rotate every pool to get there: a Managed OS disk bills a premium disk per node for as
